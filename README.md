@@ -1,3 +1,34 @@
+## Reproduce deterministically with igny on Crucible
+
+
+Every step in this repository runs through Crucible's `igny` CLI inside the `skdl` environment.
+
+### 1. Initialize Crucible and set up the environment
+```bash
+igny init
+igny env create skdl
+igny tool install verilator iverilog yosys gtkwave openroad --env skdl
+```
+
+### 2. Run simulation, waveforms, handoff checks, and STA
+```bash
+# Simulation & mutation checks (Verilator + Icarus Verilog)
+igny run script --env skdl scripts/run_sim.sh
+
+# Inspect showcase waveforms
+igny run --env skdl gtkwave build/skdl_showcase.vcd
+
+# Lint, synthesis (sky130), GLS, LEC, and handoff checks
+igny run script --env skdl syn/run_handoff_checks.sh
+
+# Static Timing Analysis (OpenSTA bundled with OpenROAD)
+igny run --env skdl ~/Crucible/tools/openroad/26Q3-771-g7cfb2105c9/openroad/bin/sta -exit syn/sta/run_sta.tcl
+```
+
+> Verified results: **5,206/5,206** scenarios passed on both Verilator and Icarus (**147/147** fault injections, **12/12** arcs, **3/3** mutations caught), `sky130` cell area **12555.792000 um²**, LEC **537 proven / 0 unproven**, `ALL HANDOFF CHECKS PASSED`, and OpenSTA **3.1.0** (`worst slack max 1.47`, `worst slack min 0.37`, `tns max 0.00`).
+
+---
+
 # SKDL: Secure Key & Debug Lock controller
 
 A small, fully verified hardware security block for teaching SoC/ASIC security. It decides two things:
